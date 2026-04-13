@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Movie Recommendation System — Documentation</title>
+<style>
+  /* ── Variables ──────────────────────────────────────────────── */
+  :root {
+    --bg:        #0b0b10;
+    --bg2:       #13131c;
+    --bg3:       #1a1a26;
+    --border:    #2a2a3d;
+    --purple:    #818cf8;
+    --pink:      #e879f9;
+    --green:     #34d399;
+    --yellow:    #fbbf24;
+    --blue:      #60a5fa;
+    --red:       #f87171;
+    --text:      #e8e8f0;
+    --muted:     #9ca3af;
+    --radius:    14px;
+    --mono:      'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+  }
+
+  /* ── Reset ──────────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* ── Animated background ────────────────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 10%, rgba(129,140,248,.07) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(232,121,249,.06) 0%, transparent 55%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Scrollbar ──────────────────────────────────────────────── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--purple); }
+
+  /* ── Layout ─────────────────────────────────────────────────── */
+  .page { position: relative; z-index: 1; }
+
+  /* ── Hero ───────────────────────────────────────────────────── */
+  .hero {
+    text-align: center;
+    padding: 6rem 2rem 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    background: rgba(129,140,248,.12);
+    border: 1px solid rgba(129,140,248,.3);
+    border-radius: 99px;
+    padding: .35rem 1rem;
+    font-size: .78rem;
+    color: var(--purple);
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    animation: fadeUp .6s ease both;
+  }
+  .hero h1 {
+    font-size: clamp(2.4rem, 6vw, 4rem);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, #fff 30%, var(--purple) 70%, var(--pink));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: fadeUp .6s .1s ease both;
+  }
+  .hero p {
+    margin-top: 1rem;
+    color: var(--muted);
+    font-size: 1.1rem;
+    max-width: 600px;
+    margin-inline: auto;
+    animation: fadeUp .6s .2s ease both;
+  }
+  .hero-tags {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .6rem;
+    margin-top: 2rem;
+    animation: fadeUp .6s .3s ease both;
+  }
+  .tag {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: .25rem .85rem;
+    font-size: .78rem;
+    color: var(--muted);
+  }
+  .tag.purple { color: var(--purple); border-color: rgba(129,140,248,.3); }
+  .tag.pink   { color: var(--pink);   border-color: rgba(232,121,249,.3); }
+  .tag.green  { color: var(--green);  border-color: rgba(52,211,153,.3);  }
+  .tag.blue   { color: var(--blue);   border-color: rgba(96,165,250,.3);  }
+  .tag.yellow { color: var(--yellow); border-color: rgba(251,191,36,.3);  }
+
+  /* ── Side nav ───────────────────────────────────────────────── */
+  .layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    max-width: 1280px;
+    margin: 0 auto;
+    gap: 0;
+    padding: 0 1.5rem 6rem;
+  }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidenav { display: none; }
+  }
+  .sidenav {
+    position: sticky;
+    top: 1.5rem;
+    align-self: start;
+    padding: 1.5rem 1rem 1.5rem 0;
+    max-height: calc(100vh - 3rem);
+    overflow-y: auto;
+  }
+  .sidenav-title {
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--muted);
+    margin-bottom: .75rem;
+    padding-left: .75rem;
+  }
+  .sidenav a {
+    display: block;
+    padding: .4rem .75rem;
+    border-radius: 8px;
+    font-size: .83rem;
+    color: var(--muted);
+    text-decoration: none;
+    transition: background .15s, color .15s;
+    border-left: 2px solid transparent;
+  }
+  .sidenav a:hover, .sidenav a.active {
+    background: rgba(129,140,248,.1);
+    color: var(--purple);
+    border-left-color: var(--purple);
+  }
+  .sidenav a.sub { padding-left: 1.5rem; font-size: .79rem; }
+
+  /* ── Main content ───────────────────────────────────────────── */
+  .content { padding: 0 0 0 2rem; min-width: 0; }
+  @media (max-width: 860px) { .content { padding: 0; } }
+
+  /* ── Sections ───────────────────────────────────────────────── */
+  .section {
+    margin-bottom: 4rem;
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity .55s ease, transform .55s ease;
+  }
+  .section.visible { opacity: 1; transform: translateY(0); }
+
+  .section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--purple);
+    margin-bottom: .75rem;
+  }
+  .section-label .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--purple);
+    display: inline-block;
+  }
+
+  h2 {
+    font-size: 1.7rem;
+    font-weight: 800;
+    margin-bottom: 1rem;
+    scroll-margin-top: 1.5rem;
+  }
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin: 1.75rem 0 .75rem;
+    color: var(--purple);
+  }
+  p { color: #c4c4d4; margin-bottom: .9rem; }
+  strong { color: var(--text); }
+  em { color: var(--pink); font-style: normal; }
+
+  /* ── Callout boxes ──────────────────────────────────────────── */
+  .callout {
+    border-radius: var(--radius);
+    padding: 1.1rem 1.4rem;
+    margin: 1.25rem 0;
+    border-left: 3px solid;
+    font-size: .93rem;
+  }
+  .callout.info   { background: rgba(96,165,250,.08);  border-color: var(--blue);   color: #93c5fd; }
+  .callout.tip    { background: rgba(52,211,153,.08);  border-color: var(--green);  color: #6ee7b7; }
+  .callout.warn   { background: rgba(251,191,36,.08);  border-color: var(--yellow); color: #fde68a; }
+  .callout.idea   { background: rgba(232,121,249,.08); border-color: var(--pink);   color: #f5d0fe; }
+  .callout-icon   { font-size: 1rem; margin-right: .4rem; }
+
+  /* ── Flow diagram ───────────────────────────────────────────── */
+  .flow {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 1.5rem 0;
+  }
+  .flow-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: .9rem 1.2rem;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 0;
+    position: relative;
+    transition: background .2s, border-color .2s;
+    animation: none;
+  }
+  .flow-step:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+  .flow-step:last-child  { border-radius: 0 0 var(--radius) var(--radius); }
+  .flow-step:only-child  { border-radius: var(--radius); }
+  .flow-step:not(:first-child) { border-top: none; }
+  .flow-step:hover { background: var(--bg3); border-color: rgba(129,140,248,.4); z-index: 1; }
+  .flow-num {
+    min-width: 28px; height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--purple), var(--pink));
+    display: flex; align-items: center; justify-content: center;
+    font-size: .75rem; font-weight: 700; color: #fff;
+    flex-shrink: 0; margin-top: .1rem;
+  }
+  .flow-text strong { color: var(--text); font-size: .95rem; display: block; margin-bottom: .15rem; }
+  .flow-text span   { color: var(--muted); font-size: .84rem; }
+
+  /* ── Architecture diagram ───────────────────────────────────── */
+  .arch {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.75rem;
+    margin: 1.5rem 0;
+    overflow-x: auto;
+  }
+  .arch-layers {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    min-width: 480px;
+  }
+  .arch-layer {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: .85rem 1.2rem;
+    position: relative;
+    transition: border-color .2s, transform .2s;
+  }
+  .arch-layer:hover { border-color: var(--purple); transform: translateX(4px); }
+  .arch-layer-title {
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: .3rem;
+  }
+  .arch-layer-title.frontend { color: var(--green);  }
+  .arch-layer-title.backend  { color: var(--purple); }
+  .arch-layer-title.db       { color: var(--blue);   }
+  .arch-layer-title.openai   { color: var(--yellow); }
+  .arch-files {
+    display: flex; flex-wrap: wrap; gap: .4rem;
+  }
+  .arch-file {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: .2rem .6rem;
+    font-size: .75rem;
+    font-family: var(--mono);
+    color: var(--muted);
+  }
+  .arch-arrow {
+    text-align: center;
+    color: var(--border);
+    font-size: 1.2rem;
+    line-height: 1;
+    padding: .1rem 0;
+  }
+
+  /* ── Code blocks ────────────────────────────────────────────── */
+  .code-wrap {
+    margin: 1rem 0;
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255,255,255,.04);
+    padding: .55rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .code-filename {
+    font-family: var(--mono);
+    font-size: .78rem;
+    color: var(--purple);
+    display: flex; align-items: center; gap: .4rem;
+  }
+  .code-lang {
+    font-size: .7rem;
+    background: rgba(129,140,248,.15);
+    color: var(--purple);
+    padding: .15rem .5rem;
+    border-radius: 4px;
+    font-family: var(--mono);
+  }
+  pre {
+    background: #0d0d14;
+    margin: 0;
+    overflow-x: auto;
+    padding: 1.25rem 1.4rem;
+    font-family: var(--mono);
+    font-size: .8rem;
+    line-height: 1.7;
+    tab-size: 2;
+  }
+  code { font-family: var(--mono); }
+
+  /* Syntax highlight colours */
+  .k  { color: #c792ea; } /* keyword  */
+  .t  { color: #82aaff; } /* type     */
+  .s  { color: #c3e88d; } /* string   */
+  .c  { color: #546e7a; font-style: italic; } /* comment */
+  .m  { color: #f78c6c; } /* number / method */
+  .p  { color: var(--pink); } /* punctuation / operator */
+  .v  { color: #eeffff; } /* variable */
+  .a  { color: var(--yellow); } /* annotation */
+
+  /* Inline code */
+  :not(pre) > code {
+    background: rgba(129,140,248,.12);
+    border: 1px solid rgba(129,140,248,.2);
+    border-radius: 5px;
+    padding: .1rem .4rem;
+    font-size: .82em;
+    color: var(--purple);
+  }
+
+  /* ── Tables ─────────────────────────────────────────────────── */
+  .table-wrap { overflow-x: auto; margin: 1rem 0; }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  th {
+    background: rgba(129,140,248,.1);
+    color: var(--purple);
+    text-align: left;
+    padding: .65rem 1rem;
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+  }
+  td {
+    padding: .65rem 1rem;
+    border-bottom: 1px solid rgba(255,255,255,.04);
+    color: var(--muted);
+    vertical-align: top;
+  }
+  td:first-child { font-family: var(--mono); color: var(--green); font-size: .82rem; }
+  tr:hover td { background: rgba(255,255,255,.02); }
+
+  /* ── Tech cards ─────────────────────────────────────────────── */
+  .tech-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+    margin-top: 1.25rem;
+  }
+  .tech-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    transition: border-color .2s, transform .2s, box-shadow .2s;
+    cursor: default;
+  }
+  .tech-card:hover {
+    border-color: var(--purple);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 30px rgba(129,140,248,.12);
+  }
+  .tech-icon { font-size: 1.6rem; margin-bottom: .6rem; }
+  .tech-name { font-weight: 700; font-size: .95rem; margin-bottom: .4rem; }
+  .tech-desc { font-size: .83rem; color: var(--muted); line-height: 1.55; }
+
+  /* ── Vector explainer ───────────────────────────────────────── */
+  .vector-demo {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin: 1.25rem 0;
+  }
+  .vector-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: .75rem;
+    flex-wrap: wrap;
+  }
+  .vector-label {
+    min-width: 220px;
+    font-size: .85rem;
+    color: var(--text);
+    font-family: var(--mono);
+  }
+  .vector-bar-wrap { flex: 1; min-width: 200px; }
+  .vector-bar-track {
+    height: 8px;
+    background: var(--bg3);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .vector-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    width: 0;
+    transition: width 1.4s cubic-bezier(.22,1,.36,1);
+  }
+  .vector-bar-fill.high   { background: linear-gradient(90deg, var(--purple), var(--pink)); }
+  .vector-bar-fill.medium { background: linear-gradient(90deg, var(--blue), var(--purple)); }
+  .vector-bar-fill.low    { background: linear-gradient(90deg, var(--border), var(--blue)); }
+  .vector-score {
+    min-width: 48px;
+    font-size: .82rem;
+    font-family: var(--mono);
+    color: var(--muted);
+    text-align: right;
+  }
+
+  /* ── Request trace ──────────────────────────────────────────── */
+  .trace {
+    position: relative;
+    padding-left: 1.5rem;
+    margin: 1.25rem 0;
+  }
+  .trace::before {
+    content: '';
+    position: absolute;
+    left: 7px; top: 8px; bottom: 8px;
+    width: 2px;
+    background: linear-gradient(to bottom, var(--purple), var(--pink));
+    border-radius: 99px;
+  }
+  .trace-step {
+    position: relative;
+    margin-bottom: 1rem;
+    opacity: 0;
+    transform: translateX(-12px);
+    transition: opacity .4s ease, transform .4s ease;
+  }
+  .trace-step.visible { opacity: 1; transform: translateX(0); }
+  .trace-step::before {
+    content: '';
+    position: absolute;
+    left: -1.15rem; top: .45rem;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--bg2);
+    border: 2px solid var(--purple);
+    transition: background .2s;
+  }
+  .trace-step:hover::before { background: var(--purple); }
+  .trace-title {
+    font-size: .9rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: .2rem;
+  }
+  .trace-body {
+    font-size: .83rem;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+  .trace-body code { font-size: .8rem; }
+
+  /* ── DB schema ──────────────────────────────────────────────── */
+  .schema-wrap {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin: 1.25rem 0;
+  }
+  .schema-header {
+    background: rgba(96,165,250,.08);
+    border-bottom: 1px solid var(--border);
+    padding: .7rem 1.2rem;
+    font-size: .82rem;
+    font-family: var(--mono);
+    color: var(--blue);
+    display: flex; align-items: center; gap: .5rem;
+  }
+  .schema-cols {
+    padding: .5rem 0;
+  }
+  .schema-col {
+    display: grid;
+    grid-template-columns: 180px 180px 1fr;
+    gap: 1rem;
+    padding: .55rem 1.2rem;
+    font-family: var(--mono);
+    font-size: .8rem;
+    border-bottom: 1px solid rgba(255,255,255,.03);
+    transition: background .15s;
+  }
+  .schema-col:last-child { border-bottom: none; }
+  .schema-col:hover { background: rgba(255,255,255,.02); }
+  .schema-col .col-name { color: var(--green); }
+  .schema-col .col-type { color: var(--yellow); }
+  .schema-col .col-desc { color: var(--muted); font-family: system-ui; font-size: .79rem; }
+
+  /* ── Animations ─────────────────────────────────────────────── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: .5; }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50%       { transform: translateY(-6px); }
+  }
+  @keyframes shimmer {
+    0%   { background-position: -200% center; }
+    100% { background-position:  200% center; }
+  }
+
+  /* ── Back to top ─────────────────────────────────────────────── */
+  #back-top {
+    position: fixed;
+    bottom: 2rem; right: 2rem;
+    background: linear-gradient(135deg, var(--purple), var(--pink));
+    border: none; border-radius: 50%;
+    width: 44px; height: 44px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; cursor: pointer; font-size: 1.1rem;
+    opacity: 0; transform: translateY(10px);
+    transition: opacity .3s, transform .3s;
+    z-index: 999; box-shadow: 0 4px 20px rgba(129,140,248,.4);
+  }
+  #back-top.show { opacity: 1; transform: translateY(0); }
+  #back-top:hover { transform: scale(1.1); }
+
+  /* ── Progress bar ───────────────────────────────────────────── */
+  #progress {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    width: 0%;
+    background: linear-gradient(90deg, var(--purple), var(--pink));
+    z-index: 1000;
+    transition: width .1s;
+  }
+
+  /* ── Print ──────────────────────────────────────────────────── */
+  @media print {
+    body { background: #fff; color: #000; }
+    .sidenav, #back-top, #progress { display: none; }
+    .section { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div class="page">
+
+<!-- ══ HERO ══════════════════════════════════════════════════════════ -->
+<section class="hero">
+  <div class="hero-badge"><span class="dot" style="background:var(--pink)"></span> Full-Stack Documentation</div>
+  <h1>🎬 Movie Recommendation<br>System</h1>
+  <p>A complete guide to how this semantic movie recommender works — from user input to AI-powered results.</p>
+  <div class="hero-tags">
+    <span class="tag purple">.NET 10 Web API</span>
+    <span class="tag pink">React + Vite</span>
+    <span class="tag green">PostgreSQL + pgvector</span>
+    <span class="tag blue">OpenAI Embeddings</span>
+    <span class="tag yellow">Clean Architecture</span>
+  </div>
+</section>
+
+<!-- ══ LAYOUT ═════════════════════════════════════════════════════════ -->
+<div class="layout">
+
+  <!-- Side nav -->
+  <nav class="sidenav">
+    <div class="sidenav-title">Contents</div>
+    <a href="#s1">1. Big Picture</a>
+    <a href="#s2">2. Architecture</a>
+    <a href="#s3">3. Vector Embeddings</a>
+    <a href="#s4">4. Backend Files</a>
+    <a href="#s4a" class="sub">appsettings.json</a>
+    <a href="#s4b" class="sub">Program.cs</a>
+    <a href="#s4c" class="sub">Movie.cs (Model)</a>
+    <a href="#s4d" class="sub">DTOs</a>
+    <a href="#s4e" class="sub">AppDbContext.cs</a>
+    <a href="#s4f" class="sub">MovieRepository.cs</a>
+    <a href="#s4g" class="sub">EmbeddingService.cs</a>
+    <a href="#s4h" class="sub">RecommendationService.cs</a>
+    <a href="#s4i" class="sub">MovieController.cs</a>
+    <a href="#s5">5. Frontend Files</a>
+    <a href="#s5a" class="sub">api.js</a>
+    <a href="#s5b" class="sub">LoadingSpinner.jsx</a>
+    <a href="#s5c" class="sub">MovieCard.jsx</a>
+    <a href="#s5d" class="sub">App.jsx</a>
+    <a href="#s6">6. Request Trace</a>
+    <a href="#s7">7. Database Schema</a>
+    <a href="#s8">8. Technologies</a>
+  </nav>
+
+  <!-- Main content -->
+  <main class="content">
+
+    <!-- ── 1. Big Picture ─────────────────────────────────────────── -->
+    <section class="section" id="s1">
+      <div class="section-label"><span class="dot"></span> Overview</div>
+      <h2>1. How the System Works</h2>
+
+      <div class="callout idea">
+        <span class="callout-icon">💡</span>
+        <strong>Core Idea:</strong> Convert every movie description into 1536 numbers (a "vector"). When you type a mood, also convert it into 1536 numbers. Find the 3 movies whose numbers are most <em>similar</em> to yours. Mathematical similarity = semantic similarity.
+      </div>
+
+      <p>This is a <strong>semantic movie recommender</strong>. Instead of matching keywords, it understands the <em>meaning</em> of what you type. Typing "heartwarming adventure" will match movies with that <em>feel</em>, not just movies containing those words.</p>
+
+      <h3>Step-by-Step Flow</h3>
+      <div class="flow">
+        <div class="flow-step">
+          <div class="flow-num">1</div>
+          <div class="flow-text"><strong>User types a mood</strong><span>e.g. "funny movie with a twist ending"</span></div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">2</div>
+          <div class="flow-text"><strong>React sends HTTP POST to backend</strong><span>Body: <code>{ "mood": "funny movie with a twist ending" }</code></span></div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">3</div>
+          <div class="flow-text"><strong>Backend calls OpenAI API</strong><span>Model: text-embedding-3-small → returns 1536 numbers</span></div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">4</div>
+          <div class="flow-text"><strong>PostgreSQL runs cosine similarity</strong><span>Compares the mood's 1536 numbers against all 30 stored movie vectors</span></div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">5</div>
+          <div class="flow-text"><strong>Top 3 closest movies returned</strong><span>Each with title, genre, description and a similarity score (0–1)</span></div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-num">6</div>
+          <div class="flow-text"><strong>React renders 3 movie cards</strong><span>Including an animated visual score bar showing how strong each match is</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 2. Architecture ────────────────────────────────────────── -->
+    <section class="section" id="s2">
+      <div class="section-label"><span class="dot"></span> Design</div>
+      <h2>2. Architecture Overview</h2>
+
+      <p>The application follows <strong>Clean Architecture</strong>: each layer only knows about the layer directly below it. The Controller never talks to the database — it goes through the Service, which goes through the Repository.</p>
+
+      <div class="arch">
+        <div class="arch-layers">
+          <div class="arch-layer">
+            <div class="arch-layer-title frontend">▲ Frontend (React + Vite) — Port 5173</div>
+            <div class="arch-files">
+              <span class="arch-file">App.jsx</span>
+              <span class="arch-file">services/api.js</span>
+              <span class="arch-file">components/MovieCard.jsx</span>
+              <span class="arch-file">components/LoadingSpinner.jsx</span>
+            </div>
+          </div>
+          <div class="arch-arrow">↕ HTTP (JSON) via CORS</div>
+          <div class="arch-layer">
+            <div class="arch-layer-title backend">▼ Backend (ASP.NET 10 Web API) — Port 5000</div>
+            <div class="arch-files">
+              <span class="arch-file">Controllers/MovieController.cs</span>
+              <span class="arch-file">Services/RecommendationService.cs</span>
+              <span class="arch-file">Services/EmbeddingService.cs</span>
+              <span class="arch-file">Repositories/MovieRepository.cs</span>
+              <span class="arch-file">Data/AppDbContext.cs</span>
+              <span class="arch-file">Models/*.cs</span>
+            </div>
+          </div>
+          <div class="arch-arrow">↕ HTTPS (OpenAI SDK) &nbsp;&nbsp; ↕ TCP (Npgsql)</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;">
+            <div class="arch-layer">
+              <div class="arch-layer-title openai">◆ OpenAI API</div>
+              <div class="arch-files">
+                <span class="arch-file">text-embedding-3-small</span>
+                <span class="arch-file">1536 dimensions</span>
+              </div>
+            </div>
+            <div class="arch-layer">
+              <div class="arch-layer-title db">◆ PostgreSQL 16 + pgvector</div>
+              <div class="arch-files">
+                <span class="arch-file">Database: movierec</span>
+                <span class="arch-file">Table: Movies</span>
+                <span class="arch-file">vector(1536)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout info">
+        <span class="callout-icon">📐</span>
+        <strong>Pattern:</strong> Controller → Service → Repository. The controller handles HTTP. The service holds business logic. The repository is the only class that writes SQL.
+      </div>
+    </section>
+
+    <!-- ── 3. Vector Embeddings ───────────────────────────────────── -->
+    <section class="section" id="s3">
+      <div class="section-label"><span class="dot"></span> Core Concept</div>
+      <h2>3. What is a Vector Embedding?</h2>
+
+      <p>An embedding is a way of turning text into numbers that capture <strong>meaning</strong>. Two texts with similar meanings will produce number-arrays that point in roughly the same direction in 1536-dimensional space.</p>
+
+      <h3>Similarity Example</h3>
+      <p>Given the query mood <strong>"funny movie with a twist ending"</strong> — here is how different movies score:</p>
+
+      <div class="vector-demo" id="vectorDemo">
+        <div class="vector-row">
+          <span class="vector-label">Knives Out (Mystery/Comedy)</span>
+          <div class="vector-bar-wrap"><div class="vector-bar-track"><div class="vector-bar-fill high" data-w="82"></div></div></div>
+          <span class="vector-score">0.41</span>
+        </div>
+        <div class="vector-row">
+          <span class="vector-label">The Prestige (Mystery/Thriller)</span>
+          <div class="vector-bar-wrap"><div class="vector-bar-track"><div class="vector-bar-fill medium" data-w="72"></div></div></div>
+          <span class="vector-score">0.36</span>
+        </div>
+        <div class="vector-row">
+          <span class="vector-label">Superbad (Comedy)</span>
+          <div class="vector-bar-wrap"><div class="vector-bar-track"><div class="vector-bar-fill medium" data-w="69"></div></div></div>
+          <span class="vector-score">0.35</span>
+        </div>
+        <div class="vector-row">
+          <span class="vector-label">Interstellar (Sci-Fi)</span>
+          <div class="vector-bar-wrap"><div class="vector-bar-track"><div class="vector-bar-fill low" data-w="31"></div></div></div>
+          <span class="vector-score">0.16</span>
+        </div>
+        <div class="vector-row">
+          <span class="vector-label">Mad Max: Fury Road (Action)</span>
+          <div class="vector-bar-wrap"><div class="vector-bar-track"><div class="vector-bar-fill low" data-w="18"></div></div></div>
+          <span class="vector-score">0.09</span>
+        </div>
+      </div>
+
+      <h3>The SQL Behind It</h3>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-filename">📄 Cosine Similarity Query</span>
+          <span class="code-lang">SQL</span>
+        </div>
+        <pre><span class="k">SELECT</span> <span class="v">"Title"</span>, <span class="v">"Genre"</span>, <span class="v">"Description"</span>,
+       <span class="m">1</span> <span class="p">-</span> (<span class="v">"Embedding"</span> <span class="p">&lt;=&gt;</span> <span class="a">@queryVec</span><span class="p">::</span><span class="t">vector</span>) <span class="k">AS</span> score
+<span class="k">FROM</span>   <span class="v">"Movies"</span>
+<span class="k">ORDER BY</span> <span class="v">"Embedding"</span> <span class="p">&lt;=&gt;</span> <span class="a">@queryVec</span><span class="p">::</span><span class="t">vector</span>   <span class="c">-- order by distance ASC (closest first)</span>
+<span class="k">LIMIT</span>  <span class="m">3</span>;
+
+<span class="c">-- &lt;=&gt;  is pgvector's cosine DISTANCE operator (0 = identical, 2 = opposite)</span>
+<span class="c">-- 1 - distance  converts it to cosine SIMILARITY (1 = identical, 0 = unrelated)</span>
+<span class="c">-- @queryVec::vector  casts our text parameter to the vector type</span></pre>
+      </div>
+    </section>
+
+    <!-- ── 4. Backend ─────────────────────────────────────────────── -->
+    <section class="section" id="s4">
+      <div class="section-label"><span class="dot"></span> Backend</div>
+      <h2>4. Backend — File by File</h2>
+      <p>The backend is a <strong>.NET 10 Web API</strong> using Clean Architecture. Each file has exactly one responsibility.</p>
+    </section>
+
+    <!-- 4a appsettings -->
+    <section class="section" id="s4a">
+      <h3>4.1 — appsettings.json</h3>
+      <p>This is the configuration file. The application reads it at startup. <strong>Never commit real secrets to source control</strong> — use environment variables in production.</p>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-filename">📄 appsettings.json</span>
+          <span class="code-lang">JSON</span>
+        </div>
+        <pre>{
+  <span class="k">"Logging"</span>: { ... },          <span class="c">// Controls what .NET logs to the terminal</span>
+  <span class="k">"AllowedHosts"</span>: <span class="s">"*"</span>,         <span class="c">// Accept requests from any hostname (fine for dev)</span>
+
+  <span class="k">"ConnectionStrings"</span>: {
+    <span class="k">"DefaultConnection"</span>: <span class="s">"Host=localhost;Port=5432;Database=movierec;..."</span>
+    <span class="c">// Npgsql (PostgreSQL driver) reads this to open a DB connection.</span>
+    <span class="c">// Host = the machine running PostgreSQL</span>
+    <span class="c">// Database = the database we created with CREATE DATABASE movierec;</span>
+  },
+
+  <span class="k">"OpenAI"</span>: {
+    <span class="k">"ApiKey"</span>: <span class="s">"sk-proj-..."</span>
+    <span class="c">// Your OpenAI secret key. EmbeddingService reads this at startup.</span>
+  }
+}</pre>
+      </div>
+    </section>
+
+    <!-- 4b Program.cs -->
+    <section class="section" id="s4b">
+      <h3>4.2 — Program.cs</h3>
+      <p>The application entry point. Every line runs once at startup to <strong>configure and build</strong> the app. Nothing in this file handles individual requests.</p>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-filename">📄 Program.cs</span>
+          <span class="code-lang">C#</span>
+        </div>
+        <pre><span class="c">// Create the "builder" — loads appsettings.json, sets up Dependency Injection (DI)</span>
+<span class="k">var</span> <span class="v">builder</span> = <span class="t">WebApplication</span>.<span class="m">CreateBuilder</span>(<span class="v">args</span>);
+
+<span class="c">// Register Controllers — tells ASP.NET to scan for [ApiController] classes</span>
+<span class="v">builder</span>.<span class="v">Services</span>.<span class="m">AddControllers</span>();
+
+<span class="c">// Register CORS — browsers block cross-origin requests by default.
+// This policy allows our React app (port 5173) to talk to the API (port 5000).</span>
+<span class="v">builder</span>.<span class="v">Services</span>.<span class="m">AddCors</span>(<span class="v">options</span> => {
+    <span class="v">options</span>.<span class="m">AddPolicy</span>(<span class="s">"AllowFrontend"</span>, <span class="v">policy</span> => {
+        <span class="v">policy</span>.<span class="m">WithOrigins</span>(<span class="s">"http://localhost:5173"</span>)
+              .<span class="m">AllowAnyHeader</span>()
+              .<span class="m">AllowAnyMethod</span>();
+    });
+});
+
+<span class="c">// Register EF Core with PostgreSQL + pgvector.
+// UseNpgsql    → use the PostgreSQL driver
+// UseVector()  → activate pgvector support</span>
+<span class="v">builder</span>.<span class="v">Services</span>.<span class="m">AddDbContext</span>&lt;<span class="t">AppDbContext</span>&gt;(<span class="v">options</span> => {
+    <span class="v">options</span>.<span class="m">UseNpgsql</span>(<span class="v">connectionString</span>, <span class="v">o</span> => <span class="v">o</span>.<span class="m">UseVector</span>());
+});
+
+<span class="c">// Register our services with Scoped lifetime (one instance per HTTP request).</span>
+<span class="v">builder</span>.<span class="v">Services</span>.<span class="m">AddScoped</span>&lt;<span class="t">MovieRepository</span>&gt;();
+<span class="v">builder</span>.<span class="v">Services</span>.<span class="m">AddScoped</span>&lt;<span class="t">EmbeddingService</span>&gt;();
+<span class="v">builder</span>.<span class="v">Services</span>.<span class="m">AddScoped</span>&lt;<span class="t">RecommendationService</span>&gt;();
+
+<span class="k">var</span> <span class="v">app</span> = <span class="v">builder</span>.<span class="m">Build</span>();
+
+<span class="v">app</span>.<span class="m">UseCors</span>(<span class="s">"AllowFrontend"</span>);  <span class="c">// apply CORS before routing</span>
+<span class="v">app</span>.<span class="m">MapControllers</span>();           <span class="c">// connect routes to controller methods</span>
+<span class="v">app</span>.<span class="m">Run</span>();                       <span class="c">// start the server (blocks until Ctrl+C)</span></pre>
+      </div>
+    </section>
+
+    <!-- 4c Movie.cs -->
+    <section class="section" id="s4c">
+      <h3>4.3 — Models/Movie.cs</h3>
+      <p>A <strong>model</strong> is a plain C# class that represents one row in the <code>Movies</code> database table. EF Core maps each property to a column.</p>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-filename">📄 Models/Movie.cs</span>
+          <span class="code-lang">C#</span>
+        </div>
+        <pre><span class="k">public class</span> <span class="t">Movie</span>
+{
+    <span class="k">public</span> <span class="t">int</span>     <span class="v">Id</span>          { <span class="k">get</span>; <span class="k">set</span>; }        <span class="c">// primary key, auto-incremented by PostgreSQL</span>
+    <span class="k">public</span> <span class="t">string</span>  <span class="v">Title</span>       { <span class="k">get</span>; <span class="k">set</span>; }        <span class="c">// e.g. "Inception"</span>
+    <span class="k">public</span> <span class="t">string</span>  <span class="v">Genre</span>       { <span class="k">get</span>; <span class="k">set</span>; }        <span class="c">// e.g. "Sci-Fi/Thriller"</span>
+    <span class="k">public</span> <span class="t">string</span>  <span class="v">Description</span> { <span class="k">get</span>; <span class="k">set</span>; }        <span class="c">// the synopsis text</span>
+
+    <span class="c">// Vector is a special type from the Pgvector library.
+    // It stores 1536 floating-point numbers as a single DB value.
+    // The "?" means nullable — can be null before EF Core reads it from raw SQL.</span>
+    <span class="k">public</span> <span class="t">Vector</span>? <span class="v">Embedding</span>   { <span class="k">get</span>; <span class="k">set</span>; }
+
+    <span class="k">public</span> <span class="t">DateTime</span> <span class="v">CreatedAt</span>  { <span class="k">get</span>; <span class="k">set</span>; } = <span class="t">DateTime</span>.<span class="v">UtcNow</span>;
+}</pre>
+      </div>
+    </section>
+
+    <!-- 4d DTOs -->
+    <section class="section" id="s4d">
+      <h3>4.4 — RecommendRequest.cs &amp; RecommendResponse.cs</h3>
+      <p><strong>DTOs (Data Transfer Objects)</strong> define the exact shape of the JSON that the API receives and sends. They are intentionally kept separate from the database model.</p>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-filename">📄 INPUT — POST /api/recommend body</span>
+          <span class="code-lang">C#</span>
+        </div>
+        <pre><span class="c">// What the frontend sends:  { "mood": "funny movie with a twist ending" }</span>
+<span class="k">public class</span> <span class="t">RecommendRequest</span>
+{
+    <span class="k">public</span> <span class="t">string</span> <span class="v">Mood</span> { <span class="k">get</span>; <span class="k">set</span>; } = <span class="t">string</span>.<span class="v">Empty</span>;
+}</pre>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-filename">📄 OUTPUT — each item in the response array</span>
+          <span class="code-lang">C#</span>
+        </div>
+        <pre><span class="c">// What the backend returns per movie:
+// { "title": "Knives Out", "genre": "Mystery/Comedy", "description": "...", "score": 0.4119 }</span>
+<span class="k">public class</span> <span class="t">RecommendResponse</span>
+{
+    <span class="k">public</span> <span class="t">string</span> <span class="v">Title</span>       { <span class="k">get</span>; <span class="k">set</span>; }
+    <span class="k">public</span> <span class="t">string</span> <span class="v">Genre</span>       { <span class="k">get</span>; <span class="k">set</span>; }
+    <span class="k">public</span> <span class="t">string</span> <span class="v">Description</span> { <span class="k">get</span>; <span class="k">set</span>; }
+    <span class="k">public</span> <span class="t">double</span> <span class="v">Score</span>       { <span class="k">get</span>; <span class="k">set</span>; }  <span class="c">// cosine similarity 0.0–1.0</span>
+}</pre>
+      </div>
+    </section>
+
+    <!-- 4e AppDbContext -->
+    <section class="section" id="s4e">
+      <h3>4.5 — Data/AppDbContext.cs</h3>
+      <p>The <strong>DbContext</strong> is EF Core's bridge between C# and the database. It translates LINQ queries into PostgreSQL SQL statements and manages the connection lifecycle.</p>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-filename">📄 Data/AppDbContext.cs</span>
+          <span class="code-lang">C#</span>
+        </div>
+        <pre><span class="k">public class</span> <span class="t">AppDbContext</span> : <span class="t">DbContext</span>
+{
+    <span class="c">// Constructor: receives connection options from DI (Program.cs registered them)</span>
+    <span class="k">public</span> <span class="t">AppDbContext</span>(<span class="t">DbContextOptions</span>&lt;<span class="t">AppDbContext</span>&gt; <span class="v">options</span>) : <span class="k">base</span>(<span class="v">options</span>) { }
+
+    <span class="c">// DbSet&lt;Movie&gt; exposes the "Movies" table as a LINQ-queryable C# collection.
+    // e.g.  await _context.Movies.Where(m => m.Genre == "Comedy").ToListAsync()</span>
+    <span class="k">public</span> <span class="t">DbSet</span>&lt;<span class="t">Movie</span>&gt; <span class="v">Movies</span> =&gt; <span class="m">Set</span>&lt;<span class="t">Movie</span>&gt;();
+
+    <span class="k">protected override void</span> <span class="m">OnModelCreating</span>(<span class="t">ModelBuilder</span> <span class="v">modelBuilder</span>)
+    {
+        <span class="k">base</span>.<span class="m">OnModelCreating</span>(<span class="v">modelBuilder</span>);
+
+        <span class="c">// Install the pgvector PostgreSQL extension (adds the vector type + &lt;=&gt; operator)</span>
+        <span class="v">modelBuilder</span>.<span class="m">HasPostgresExtension</span>(<span class="s">"vector"</span>);
+
+        <span class="v">modelBuilder</span>.<span class="m">Entity</span>&lt;<span class="t">Movie</span>&gt;(<span class="v">entity</span> =&gt; {
+            <span class="v">entity</span>.<span class="m">HasKey</span>(<span class="v">e</span> =&gt; <span class="v">e</span>.<span class="v">Id</span>);
+            <span class="v">entity</span>.<span class="m">Property</span>(<span class="v">e</span> =&gt; <span class="v">e</span>.<span class="v">Title</span>).<span class="m">IsRequired</span>().<span class="m">HasMaxLength</span>(<span class="m">500</span>);
+            <span class="v">entity</span>.<span class="m">Property</span>(<span class="v">e</span> =&gt; <span class="v">e</span>.<span class="v">Genre</span>).<span class="m">IsRequired</span>().<span class="m">HasMaxLength</span>(<span class="m">100</span>);
+            <span class="v">entity</span>.<span class="m">Property</span>(<span class="v">e</span> =&gt; <span class="v">e</span>.<span class="v">Description</span>).<span class="m">IsRequired</span>();
+
+            <span class="c">// The critical line: configures the Embedding column as vector(1536).
+            // 1536 = the exact dimension count of OpenAI's text-embedding-3-small model.</span>
+            <span class="v">entity</span>.<span class="m">Property</span>(<span class="v">e</span> =&gt; <span class="v">e</span>.<span class="v">Embedding</span>).<span class="m">HasColumnType</span>(<span class="s">"vector(1536)"</span>);
+
+            <span class="c">// If CreatedAt isn't set in code, PostgreSQL uses NOW() as the default.</span>
+            <span class="v">entity</span>.<span class="m">Property</span>(<span class="v">e</span> =&gt; <span class="v">e</span>.<span class="v">CreatedAt</span>).<span class="m">HasDefaultValueSql</span>(<span class="s">"NOW()"</span>);
+        });
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- 4f Repository -->
+    <section class="section" id="s4f">
+      <h3>4.6 — Repositories/MovieRepository.cs</h3>
+      <p>The <strong>repository</strong> is the <em>only</em> place that writes raw SQL. Everything else in the app calls these three methods. This keeps database logic isolated and testable.</p>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-filename">📄 Repositories/MovieRepository.cs</span>
+          <span class="code-lang">C#</span>
+        </div>
+        <pre><span class="c">// Method 1: Get all movie titles (used for duplicate checking during seed)</span>
+<span class="k">public async</span> <span class="t">Task</span>&lt;<span class="t">List</span>&lt;<span class="t">string</span>&gt;&gt; <span class="m">GetAllTitlesAsync</span>()
+{
+    <span class="c">// LINQ translated to SQL:  SELECT "Title" FROM "Movies"</span>
+    <span class="k">return await</span> <span class="v">_context</span>.<span class="v">Movies</span>
+        .<span class="m">Select</span>(<span class="v">m</span> =&gt; <span class="v">m</span>.<span class="v">Title</span>)
+        .<span class="m">ToListAsync</span>();
+}
+
+<span class="c">// Method 2: Batch-insert a list of Movie objects</span>
+<span class="k">public async</span> <span class="t">Task</span> <span class="m">AddRangeAsync</span>(<span class="t">List</span>&lt;<span class="t">Movie</span>&gt; <span class="v">movies</span>)
+{
+    <span class="k">await</span> <span class="v">_context</span>.<span class="v">Movies</span>.<span class="m">AddRangeAsync</span>(<span class="v">movies</span>);  <span class="c">// stage inserts in memory</span>
+    <span class="k">await</span> <span class="v">_context</span>.<span class="m">SaveChangesAsync</span>();              <span class="c">// send all INSERTs to DB in one batch</span>
+}
+
+<span class="c">// Method 3: The core similarity search ─ returns top 3 closest movies</span>
+<span class="k">public async</span> <span class="t">Task</span>&lt;<span class="t">List</span>&lt;<span class="t">MovieSimilarityResult</span>&gt;&gt; <span class="m">FindSimilarAsync</span>(<span class="t">float</span>[] <span class="v">queryVector</span>)
+{
+    <span class="c">// Convert float[1536] → "[0.12,-0.45,0.98,...]"
+    // This is the text format PostgreSQL expects when casting with ::vector</span>
+    <span class="k">var</span> <span class="v">vectorLiteral</span> = <span class="s">"["</span> + <span class="t">string</span>.<span class="m">Join</span>(<span class="s">","</span>, <span class="v">queryVector</span>) + <span class="s">"]"</span>;
+
+    <span class="c">// Create a parameterized SQL parameter.
+    // NpgsqlDbType.Unknown = pass value as raw text (safe, not string-interpolated).</span>
+    <span class="k">var</span> <span class="v">queryParam</span> = <span class="k">new</span> <span class="t">NpgsqlParameter</span>(<span class="s">"queryVec"</span>, <span class="t">NpgsqlTypes.NpgsqlDbType</span>.<span class="v">Unknown</span>)
+    {
+        <span class="v">Value</span> = <span class="v">vectorLiteral</span>
+    };
+
+    <span class="k">var</span> <span class="v">sql</span> = <span class="s">@"
+        SELECT ""Id"" AS id, ""Title"" AS title, ""Genre"" AS genre,
+               ""Description"" AS description,
+               1 - (""Embedding"" &lt;=&gt; @queryVec::vector) AS score
+        FROM ""Movies""
+        ORDER BY ""Embedding"" &lt;=&gt; @queryVec::vector
+        LIMIT 3"</span>;
+
+    <span class="c">// Execute raw SQL and map each row to a MovieSimilarityResult object.</span>
+    <span class="k">return await</span> <span class="v">_context</span>.<span class="v">Database</span>
+        .<span class="m">SqlQueryRaw</span>&lt;<span class="t">MovieSimilarityResult</span>&gt;(<span class="v">sql</span>, <span class="v">queryParam</span>)
+        .<span class="m">ToListAsync</span>();
+}</pre>
+      </div>
+      <div class="callout warn">
+        <span class="callout-icon">🔒</span>
+        <strong>Security:</strong> We use <code>NpgsqlParameter</code> for the vector value — never string interpolation. This protects against SQL injection at the query boundary.
+      </div>
+    </section>
+
+    <!-- 4g EmbeddingService -->
+    <section class="section" id="s4g">
+      <h3>4.7 — Services/EmbeddingService.cs</h3>
+      <p>This is the <em>only</em> place that communicates with <strong>OpenAI</strong>. It converts any text string into a 1536-dimension float array.</p>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-filename">📄 Services/EmbeddingService.cs</span>
+          <span class="code-lang">C#</span>
+        </div>
+        <pre><span class="k">public class</span> <span class="t">EmbeddingService</span>
+{
+    <span class="k">private readonly</span> <span class="t">EmbeddingClient</span> <span class="v">_client</span>;  <span class="c">// OpenAI SDK client</span>
+
+    <span class="k">public</span> <span class="t">EmbeddingService</span>(<span class="t">IConfiguration</span> <span class="v">configuration</span>, ...)
+    {
+        <span class="c">// Read the API key from appsettings.json. Fail fast if it's missing.</span>
+        <span class="k">var</span> <span class="v">apiKey</span> = <span class="v">configuration</span>[<span class="s">"OpenAI:ApiKey"</span>]
+            ?? <span class="k">throw new</span> <span class="t">InvalidOperationException</span>(<span class="s">"OpenAI:ApiKey is not configured."</span>);
+
+        <span class="c">// Create an EmbeddingClient for the "text-embedding-3-small" model.
+        // This model produces exactly 1536 dimensions and is fast + cost-effective.</span>
+        <span class="v">_client</span> = <span class="k">new</span> <span class="t">EmbeddingClient</span>(<span class="s">"text-embedding-3-small"</span>, <span class="v">apiKey</span>);
+    }
+
+    <span class="k">public async</span> <span class="t">Task</span>&lt;<span class="t">float</span>[]&gt; <span class="m">GenerateAsync</span>(<span class="t">string</span> <span class="v">text</span>)
+    {
+        <span class="c">// Makes an async HTTPS call to https://api.openai.com/v1/embeddings
+        // OpenAI processes the text on their GPU-powered servers</span>
+        <span class="k">var</span> <span class="v">result</span> = <span class="k">await</span> <span class="v">_client</span>.<span class="m">GenerateEmbeddingAsync</span>(<span class="v">text</span>);
+
+        <span class="c">// result.Value is an OpenAIEmbedding object
+        // .ToFloats() converts it to ReadOnlyMemory&lt;float&gt;</span>
+        <span class="k">return</span> <span class="v">result</span>.<span class="v">Value</span>.<span class="m">ToFloats</span>().<span class="m">ToArray</span>();  <span class="c">// → float[1536]</span>
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- 4h RecommendationService -->
+    <section class="section" id="s4h">
+      <h3>4.8 — Services/RecommendationService.cs</h3>
+      <p>The <strong>business logic brain</strong> of the backend. Orchestrates both the seed operation and the recommendation query. This is where decisions happen.</p>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-filename">📄 SeedAsync() — populate the database</span>
+          <span class="code-lang">C#</span>
+        </div>
+        <pre><span class="k">public async</span> <span class="t">Task</span>&lt;<span class="t">int</span>&gt; <span class="m">SeedAsync</span>()
+{
+    <span class="c">// Step 1: Get all existing movie titles from DB → HashSet for O(1) lookups</span>
+    <span class="k">var</span> <span class="v">existingTitles</span> = (<span class="k">await</span> <span class="v">_repository</span>.<span class="m">GetAllTitlesAsync</span>())
+        .<span class="m">ToHashSet</span>(<span class="t">StringComparer</span>.<span class="v">OrdinalIgnoreCase</span>);
+
+    <span class="c">// Step 2: Filter to only the movies NOT already in the DB (idempotent behaviour)</span>
+    <span class="k">var</span> <span class="v">toSeed</span> = <span class="v">SeedMovies</span>.<span class="m">Where</span>(<span class="v">m</span> =&gt; !<span class="v">existingTitles</span>.<span class="m">Contains</span>(<span class="v">m</span>.<span class="v">Title</span>)).<span class="m">ToList</span>();
+
+    <span class="k">if</span> (<span class="v">toSeed</span>.<span class="v">Count</span> == <span class="m">0</span>) <span class="k">return</span> <span class="m">0</span>;  <span class="c">// nothing to do</span>
+
+    <span class="k">var</span> <span class="v">movies</span> = <span class="k">new</span> <span class="t">List</span>&lt;<span class="t">Movie</span>&gt;();
+    <span class="k">foreach</span> (<span class="k">var</span> (<span class="v">title</span>, <span class="v">genre</span>, <span class="v">desc</span>) <span class="k">in</span> <span class="v">toSeed</span>)
+    {
+        <span class="c">// Combine title + genre + description → richer context for OpenAI
+        // e.g.  "Inception. Sci-Fi/Thriller. A thief who steals corporate secrets..."</span>
+        <span class="k">var</span> <span class="v">vec</span> = <span class="k">await</span> <span class="v">_embeddingService</span>.<span class="m">GenerateAsync</span>(<span class="s">$"{title}. {genre}. {desc}"</span>);
+
+        <span class="v">movies</span>.<span class="m">Add</span>(<span class="k">new</span> <span class="t">Movie</span> {
+            <span class="v">Title</span> = <span class="v">title</span>, <span class="v">Genre</span> = <span class="v">genre</span>, <span class="v">Description</span> = <span class="v">desc</span>,
+            <span class="v">Embedding</span> = <span class="k">new</span> <span class="t">Pgvector.Vector</span>(<span class="v">vec</span>),  <span class="c">// wraps float[] in pgvector's type</span>
+            <span class="v">CreatedAt</span> = <span class="t">DateTime</span>.<span class="v">UtcNow</span>
+        });
+    }
+
+    <span class="k">await</span> <span class="v">_repository</span>.<span class="m">AddRangeAsync</span>(<span class="v">movies</span>);  <span class="c">// save entire batch in one DB call</span>
+    <span class="k">return</span> <span class="v">movies</span>.<span class="v">Count</span>;
+}</pre>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-filename">📄 RecommendAsync() — find similar movies</span>
+          <span class="code-lang">C#</span>
+        </div>
+        <pre><span class="k">public async</span> <span class="t">Task</span>&lt;<span class="t">List</span>&lt;<span class="t">RecommendResponse</span>&gt;&gt; <span class="m">RecommendAsync</span>(<span class="t">string</span> <span class="v">mood</span>)
+{
+    <span class="c">// Step 1: Turn the user's mood string into a 1536-dim vector via OpenAI</span>
+    <span class="k">var</span> <span class="v">queryVector</span> = <span class="k">await</span> <span class="v">_embeddingService</span>.<span class="m">GenerateAsync</span>(<span class="v">mood</span>);
+
+    <span class="c">// Step 2: Let PostgreSQL find the 3 closest movies using cosine distance</span>
+    <span class="k">var</span> <span class="v">results</span> = <span class="k">await</span> <span class="v">_repository</span>.<span class="m">FindSimilarAsync</span>(<span class="v">queryVector</span>);
+
+    <span class="c">// Step 3: Map DB result → API response shape. Round score to 4 decimal places.</span>
+    <span class="k">return</span> <span class="v">results</span>.<span class="m">Select</span>(<span class="v">r</span> =&gt; <span class="k">new</span> <span class="t">RecommendResponse</span> {
+        <span class="v">Title</span>       = <span class="v">r</span>.<span class="v">Title</span>,
+        <span class="v">Genre</span>       = <span class="v">r</span>.<span class="v">Genre</span>,
+        <span class="v">Description</span> = <span class="v">r</span>.<span class="v">Description</span>,
+        <span class="v">Score</span>       = <span class="t">Math</span>.<span class="m">Round</span>(<span class="v">r</span>.<span class="v">Score</span>, <span class="m">4</span>)
+    }).<span class="m">ToList</span>();
+}</pre>
+      </div>
+    </section>
+
+    <!-- 4i Controller -->
+    <section class="section" id="s4i">
+      <h3>4.9 — Controllers/MovieController.cs</h3>
+      <p>The <strong>HTTP entry point</strong>. Defines routes, validates input, calls the service, and returns HTTP responses. Controllers contain <em>no business logic</em>.</p>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-filename">📄 Controllers/MovieController.cs</span>
+          <span class="code-lang">C#</span>
+        </div>
+        <pre><span class="a">[ApiController]</span>   <span class="c">// enables automatic model validation, 400 responses, etc.</span>
+<span class="a">[Route("api")]</span>    <span class="c">// all routes in this controller start with /api</span>
+<span class="k">public class</span> <span class="t">MovieController</span> : <span class="t">ControllerBase</span>
+{
+    <span class="c">// DI injects RecommendationService and ILogger automatically</span>
+
+    <span class="a">[HttpPost("seed")]</span>   <span class="c">// → POST /api/seed</span>
+    <span class="k">public async</span> <span class="t">Task</span>&lt;<span class="t">IActionResult</span>&gt; <span class="m">Seed</span>()
+    {
+        <span class="k">try</span> {
+            <span class="k">var</span> <span class="v">seededCount</span> = <span class="k">await</span> <span class="v">_recommendationService</span>.<span class="m">SeedAsync</span>();
+            <span class="k">return</span> <span class="m">Ok</span>(<span class="k">new</span> { seededCount });  <span class="c">// 200  { "seededCount": 30 }</span>
+        }
+        <span class="k">catch</span> (<span class="t">Exception</span> <span class="v">ex</span>) {
+            <span class="v">_logger</span>.<span class="m">LogError</span>(<span class="v">ex</span>, <span class="s">"Error during seed operation."</span>);
+            <span class="k">return</span> <span class="m">StatusCode</span>(<span class="m">500</span>, <span class="k">new</span> { error = <span class="s">"An error occurred while seeding movies."</span> });
+        }
+    }
+
+    <span class="a">[HttpPost("recommend")]</span>    <span class="c">// → POST /api/recommend</span>
+    <span class="k">public async</span> <span class="t">Task</span>&lt;<span class="t">IActionResult</span>&gt; <span class="m">Recommend</span>(<span class="a">[FromBody]</span> <span class="t">RecommendRequest</span> <span class="v">request</span>)
+    <span class="c">// [FromBody] = deserialize the JSON request body into RecommendRequest</span>
+    {
+        <span class="k">if</span> (<span class="t">string</span>.<span class="m">IsNullOrWhiteSpace</span>(<span class="v">request</span>.<span class="v">Mood</span>))
+            <span class="k">return</span> <span class="m">BadRequest</span>(<span class="k">new</span> { error = <span class="s">"Mood cannot be empty."</span> });  <span class="c">// 400</span>
+
+        <span class="k">try</span> {
+            <span class="k">var</span> <span class="v">results</span> = <span class="k">await</span> <span class="v">_recommendationService</span>.<span class="m">RecommendAsync</span>(<span class="v">request</span>.<span class="v">Mood</span>);
+            <span class="k">return</span> <span class="m">Ok</span>(<span class="v">results</span>);  <span class="c">// 200 → JSON array of 3 RecommendResponse objects</span>
+        }
+        <span class="k">catch</span> (<span class="t">Exception</span> <span class="v">ex</span>) {
+            <span class="v">_logger</span>.<span class="m">LogError</span>(<span class="v">ex</span>, <span class="s">"Error during recommendation."</span>);
+            <span class="k">return</span> <span class="m">StatusCode</span>(<span class="m">500</span>, <span class="k">new</span> { error = <span class="s">"An error occurred."</span> });
+        }
+    }
+}</pre>
+      </div>
+    </section>
+
+    <!-- ── 5. Frontend ─────────────────────────────────────────────── -->
+    <section class="section" id="s5">
+      <div class="section-label"><span class="dot" style="background:var(--green)"></span> Frontend</div>
+      <h2>5. Frontend — File by File</h2>
+      <p>The frontend is a <strong>React + Vite</strong> single-page application. Vite serves it in development and bundles it for production.</p>
+    </section>
+
+    <!-- 5a api.js -->
+    <section class="section" id="s5a">
+      <h3>5.1 — src/services/api.js</h3>
+      <p>The <strong>only file</strong> that knows the backend URL. Centralising the fetch call means if the URL ever changes, only one file needs updating.</p>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-filename">📄 src/services/api.js</span>
+          <span class="code-lang">JavaScript</span>
+        </div>
+        <pre><span class="k">const</span> <span class="v">API_BASE</span> = <span class="s">'http://localhost:5000/api'</span>;  <span class="c">// backend base URL</span>
+
+<span class="k">export async function</span> <span class="m">recommendMovies</span>(<span class="v">mood</span>) {
+  <span class="c">// fetch() is the browser's built-in HTTP client.
+  // Method POST with a JSON body.</span>
+  <span class="k">const</span> <span class="v">response</span> = <span class="k">await</span> <span class="m">fetch</span>(<span class="s">`${API_BASE}/recommend`</span>, {
+    method: <span class="s">'POST'</span>,
+    headers: { <span class="s">'Content-Type'</span>: <span class="s">'application/json'</span> },
+    body: <span class="t">JSON</span>.<span class="m">stringify</span>({ mood }),  <span class="c">// { mood: "funny movie..." } → JSON string</span>
+  });
+
+  <span class="c">// If the server returned 4xx or 5xx, response.ok is false.</span>
+  <span class="k">if</span> (!<span class="v">response</span>.<span class="v">ok</span>) {
+    <span class="c">// Try to read the JSON error body; fall back to a generic message.</span>
+    <span class="k">const</span> <span class="v">error</span> = <span class="k">await</span> <span class="v">response</span>.<span class="m">json</span>().<span class="m">catch</span>(() =&gt; ({ error: <span class="s">'Unknown error'</span> }));
+    <span class="k">throw new</span> <span class="t">Error</span>(<span class="v">error</span>.<span class="v">error</span> || <span class="s">`Request failed with status ${response.status}`</span>);
+    <span class="c">// Throwing here causes the catch() in App.jsx to fire → error state shown</span>
+  }
+
+  <span class="k">return</span> <span class="v">response</span>.<span class="m">json</span>();  <span class="c">// parse JSON → array of 3 movie objects</span>
+}</pre>
+      </div>
+    </section>
+
+    <!-- 5b LoadingSpinner -->
+    <section class="section" id="s5b">
+      <h3>5.2 — src/components/LoadingSpinner.jsx</h3>
+      <p>A pure presentational component — no state, no logic. Rendered by <code>App.jsx</code> whenever <code>loading === true</code>.</p>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-filename">📄 src/components/LoadingSpinner.jsx</span>
+          <span class="code-lang">JSX</span>
+        </div>
+        <pre><span class="k">export default function</span> <span class="m">LoadingSpinner</span>() {
+  <span class="k">return</span> (
+    <span class="c">{/* Outer wrapper — flex column, centers the spinner */}</span>
+    &lt;<span class="t">div</span> className=<span class="s">"spinner-wrapper"</span>&gt;
+
+      <span class="c">{/* The spinning circle via CSS:
+          border-top-color: purple  +  animation: spin 0.8s linear infinite */}</span>
+      &lt;<span class="t">div</span> className=<span class="s">"spinner"</span> /&gt;
+
+      &lt;<span class="t">p</span> className=<span class="s">"spinner-text"</span>&gt;Finding your movies…&lt;/<span class="t">p</span>&gt;
+    &lt;/<span class="t">div</span>&gt;
+  );
+}</pre>
+      </div>
+    </section>
+
+    <!-- 5c MovieCard -->
+    <section class="section" id="s5c">
+      <h3>5.3 — src/components/MovieCard.jsx</h3>
+      <p>Receives 4 props matching exactly the keys in <code>RecommendResponse</code>. The score bar width is driven dynamically by the similarity score percentage.</p>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-filename">📄 src/components/MovieCard.jsx</span>
+          <span class="code-lang">JSX</span>
+        </div>
+        <pre><span class="c">// Destructure the 4 props: title, genre, description, score</span>
+<span class="k">export default function</span> <span class="m">MovieCard</span>({ title, genre, description, score }) {
+
+  <span class="c">// Convert 0.0–1.0 score to percentage string with 1 decimal place.
+  // e.g.  0.4119 → "41.2"  (used for display label AND CSS bar width)</span>
+  <span class="k">const</span> <span class="v">percentage</span> = (<span class="v">score</span> * <span class="m">100</span>).<span class="m">toFixed</span>(<span class="m">1</span>);
+
+  <span class="k">return</span> (
+    &lt;<span class="t">div</span> className=<span class="s">"movie-card"</span>&gt;
+
+      <span class="c">{/* Title + genre pill badge */}</span>
+      &lt;<span class="t">div</span> className=<span class="s">"movie-card-header"</span>&gt;
+        &lt;<span class="t">h3</span>&gt;{title}&lt;/<span class="t">h3</span>&gt;
+        &lt;<span class="t">span</span> className=<span class="s">"movie-genre"</span>&gt;{genre}&lt;/<span class="t">span</span>&gt;
+      &lt;/<span class="t">div</span>&gt;
+
+      &lt;<span class="t">p</span>&gt;{description}&lt;/<span class="t">p</span>&gt;
+
+      <span class="c">{/* Score bar: grey track → purple gradient fill whose width = score % */}</span>
+      &lt;<span class="t">div</span> className=<span class="s">"movie-score"</span>&gt;
+        &lt;<span class="t">div</span> className=<span class="s">"score-bar-track"</span>&gt;
+          &lt;<span class="t">div</span> className=<span class="s">"score-bar-fill"</span>
+               style={{ width: <span class="s">`${percentage}%`</span> }} /&gt;  <span class="c">{/* e.g. width: "41.2%" */}</span>
+        &lt;/<span class="t">div</span>&gt;
+        &lt;<span class="t">span</span>&gt;{percentage}% match&lt;/<span class="t">span</span>&gt;
+      &lt;/<span class="t">div</span>&gt;
+    &lt;/<span class="t">div</span>&gt;
+  );
+}</pre>
+      </div>
+    </section>
+
+    <!-- 5d App.jsx -->
+    <section class="section" id="s5d">
+      <h3>5.4 — src/App.jsx</h3>
+      <p>The root component. Manages all UI state (mood text, results, loading, error) and orchestrates the API call.</p>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-filename">📄 src/App.jsx</span>
+          <span class="code-lang">JSX</span>
+        </div>
+        <pre><span class="k">export default function</span> <span class="m">App</span>() {
+
+  <span class="c">// useState: each call defines [currentValue, setterFn].
+  // Calling a setter re-renders the component with the new value.</span>
+  <span class="k">const</span> [<span class="v">mood</span>,    <span class="v">setMood</span>]    = <span class="m">useState</span>(<span class="s">''</span>);    <span class="c">// bound to the text input</span>
+  <span class="k">const</span> [<span class="v">results</span>, <span class="v">setResults</span>] = <span class="m">useState</span>([]);   <span class="c">// array of 3 movie objects</span>
+  <span class="k">const</span> [<span class="v">loading</span>, <span class="v">setLoading</span>] = <span class="m">useState</span>(<span class="k">false</span>); <span class="c">// true = spinner visible</span>
+  <span class="k">const</span> [<span class="v">error</span>,   <span class="v">setError</span>]   = <span class="m">useState</span>(<span class="s">''</span>);    <span class="c">// error message string</span>
+
+  <span class="k">async function</span> <span class="m">handleRecommend</span>() {
+    <span class="k">if</span> (!<span class="v">mood</span>.<span class="m">trim</span>()) <span class="k">return</span>;         <span class="c">// do nothing if input is blank</span>
+    <span class="m">setLoading</span>(<span class="k">true</span>);  <span class="m">setError</span>(<span class="s">''</span>);  <span class="m">setResults</span>([]);
+
+    <span class="k">try</span> {
+      <span class="k">const</span> <span class="v">movies</span> = <span class="k">await</span> <span class="m">recommendMovies</span>(<span class="v">mood</span>.<span class="m">trim</span>()); <span class="c">// call api.js</span>
+      <span class="m">setResults</span>(<span class="v">movies</span>);      <span class="c">// triggers re-render → 3 cards appear</span>
+    } <span class="k">catch</span> (<span class="v">err</span>) {
+      <span class="m">setError</span>(<span class="v">err</span>.<span class="v">message</span>);  <span class="c">// triggers re-render → error box appears</span>
+    } <span class="k">finally</span> {
+      <span class="m">setLoading</span>(<span class="k">false</span>);       <span class="c">// always hides the spinner</span>
+    }
+  }
+
+  <span class="k">return</span> (
+    &lt;<span class="t">div</span> className=<span class="s">"app"</span>&gt;
+      &lt;<span class="t">input</span> value={mood} onChange={<span class="v">e</span> =&gt; <span class="m">setMood</span>(<span class="v">e</span>.<span class="v">target</span>.<span class="v">value</span>)} /&gt;
+      &lt;<span class="t">button</span> onClick={handleRecommend} disabled={loading || !mood.trim()}&gt;Find Movies&lt;/<span class="t">button</span>&gt;
+
+      {loading &amp;&amp; &lt;<span class="t">LoadingSpinner</span> /&gt;}       <span class="c">{/* conditional render */}</span>
+      {error   &amp;&amp; &lt;<span class="t">div</span>&gt;{error}&lt;/<span class="t">div</span>&gt;}        <span class="c">{/* conditional render */}</span>
+
+      {results.<span class="v">length</span> &gt; <span class="m">0</span> &amp;&amp; results.<span class="m">map</span>((<span class="v">m</span>, <span class="v">i</span>) =&gt;
+        &lt;<span class="t">MovieCard</span> key={i} {...m} /&gt;         <span class="c">{/* spread all props */}</span>
+      )}
+    &lt;/<span class="t">div</span>&gt;
+  );
+}</pre>
+      </div>
+    </section>
+
+    <!-- ── 6. Request Trace ────────────────────────────────────────── -->
+    <section class="section" id="s6">
+      <div class="section-label"><span class="dot" style="background:var(--yellow)"></span> Flow</div>
+      <h2>6. Full Request Trace</h2>
+      <p>Tracing exactly what happens when you type <strong>"romantic sci-fi with a bittersweet ending"</strong> and click Find Movies.</p>
+
+      <div class="trace" id="traceContainer">
+        <div class="trace-step">
+          <div class="trace-title">① User types in the input box</div>
+          <div class="trace-body">React's <code>onChange</code> fires on every keystroke → <code>setMood("romantic sci-fi...")</code>. The <code>mood</code> state variable is updated, the button becomes enabled.</div>
+        </div>
+        <div class="trace-step">
+          <div class="trace-title">② User clicks "Find Movies"</div>
+          <div class="trace-body"><code>handleRecommend()</code> runs. <code>setLoading(true)</code> → spinner appears. <code>setResults([])</code> → old cards cleared.</div>
+        </div>
+        <div class="trace-step">
+          <div class="trace-title">③ Frontend sends HTTP POST</div>
+          <div class="trace-body"><code>fetch("http://localhost:5000/api/recommend")</code> with body <code>{"mood":"romantic sci-fi..."}</code>. The browser adds CORS preflight headers automatically.</div>
+        </div>
+        <div class="trace-step">
+          <div class="trace-title">④ Backend receives the request</div>
+          <div class="trace-body">CORS middleware checks the <code>Origin</code> header — <code>http://localhost:5173</code> is on the allowed list ✓. Request is routed to <code>MovieController.Recommend()</code>. Body is deserialized into <code>RecommendRequest { Mood = "romantic sci-fi..." }</code>.</div>
+        </div>
+        <div class="trace-step">
+          <div class="trace-title">⑤ Controller calls the Service</div>
+          <div class="trace-body">Validation passes (mood is not empty). <code>RecommendationService.RecommendAsync("romantic sci-fi...")</code> is awaited.</div>
+        </div>
+        <div class="trace-step">
+          <div class="trace-title">⑥ EmbeddingService calls OpenAI</div>
+          <div class="trace-body">HTTPS POST to <code>https://api.openai.com/v1/embeddings</code>. Model: <code>text-embedding-3-small</code>. OpenAI processes the text on its GPU servers. Response: <code>float[1536]</code> — the mood's semantic fingerprint.</div>
+        </div>
+        <div class="trace-step">
+          <div class="trace-title">⑦ Repository runs the SQL query</div>
+          <div class="trace-body">The 1536 floats are passed to PostgreSQL. The <code>&lt;=&gt;</code> operator computes cosine distance to all 30 stored embeddings. The 3 rows with smallest distance are returned. Result: <code>Her (0.58), Eternal Sunshine (0.52), La La Land (0.49)</code>.</div>
+        </div>
+        <div class="trace-step">
+          <div class="trace-title">⑧ Response travels back</div>
+          <div class="trace-body">Repository → Service (maps to <code>RecommendResponse</code>) → Controller (wraps in 200 OK) → HTTP response JSON array.</div>
+        </div>
+        <div class="trace-step">
+          <div class="trace-title">⑨ Frontend parses the response</div>
+          <div class="trace-body"><code>response.json()</code> parses the array. <code>setResults([Her, Eternal Sunshine, La La Land])</code> is called.</div>
+        </div>
+        <div class="trace-step">
+          <div class="trace-title">⑩ React re-renders the UI</div>
+          <div class="trace-body"><code>setLoading(false)</code> → spinner removed. <code>results.length > 0</code> → 3 <code>&lt;MovieCard&gt;</code> components render with titles, genres, descriptions, and animated score bars.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 7. Database Schema ──────────────────────────────────────── -->
+    <section class="section" id="s7">
+      <div class="section-label"><span class="dot" style="background:var(--blue)"></span> Database</div>
+      <h2>7. Database Schema</h2>
+
+      <div class="schema-wrap">
+        <div class="schema-header">🗄️ Table: Movies (database: movierec)</div>
+        <div class="schema-cols">
+          <div class="schema-col">
+            <span class="col-name">"Id"</span>
+            <span class="col-type">SERIAL PRIMARY KEY</span>
+            <span class="col-desc">Auto-incrementing integer, set by PostgreSQL</span>
+          </div>
+          <div class="schema-col">
+            <span class="col-name">"Title"</span>
+            <span class="col-type">VARCHAR(500) NOT NULL</span>
+            <span class="col-desc">Movie title, e.g. "Inception"</span>
+          </div>
+          <div class="schema-col">
+            <span class="col-name">"Genre"</span>
+            <span class="col-type">VARCHAR(100) NOT NULL</span>
+            <span class="col-desc">Genre label, e.g. "Sci-Fi/Thriller"</span>
+          </div>
+          <div class="schema-col">
+            <span class="col-name">"Description"</span>
+            <span class="col-type">TEXT NOT NULL</span>
+            <span class="col-desc">Full synopsis text used to generate the embedding</span>
+          </div>
+          <div class="schema-col">
+            <span class="col-name">"Embedding"</span>
+            <span class="col-type">vector(1536)</span>
+            <span class="col-desc">1536 float32 values — the movie's semantic fingerprint from OpenAI</span>
+          </div>
+          <div class="schema-col">
+            <span class="col-name">"CreatedAt"</span>
+            <span class="col-type">TIMESTAMPTZ DEFAULT NOW()</span>
+            <span class="col-desc">UTC timestamp of when the row was inserted</span>
+          </div>
+        </div>
+      </div>
+
+      <h3>pgvector Distance Operators</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Operator</th><th>Name</th><th>Used In This App</th></tr></thead>
+          <tbody>
+            <tr><td>&lt;=&gt;</td><td>Cosine distance</td><td>✅ Yes — best fit for OpenAI embedding space</td></tr>
+            <tr><td>&lt;-&gt;</td><td>Euclidean (L2) distance</td><td>❌ Not used</td></tr>
+            <tr><td>&lt;#&gt;</td><td>Negative inner product</td><td>❌ Not used</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout info">
+        <span class="callout-icon">ℹ️</span>
+        <strong>Why cosine?</strong> Cosine similarity measures the <em>angle</em> between vectors, not their magnitude. This makes it invariant to how long or short the description is — perfect for comparing semantic meaning.
+      </div>
+    </section>
+
+    <!-- ── 8. Technologies ─────────────────────────────────────────── -->
+    <section class="section" id="s8">
+      <div class="section-label"><span class="dot" style="background:var(--pink)"></span> Stack</div>
+      <h2>8. Key Technologies</h2>
+
+      <div class="tech-grid">
+        <div class="tech-card">
+          <div class="tech-icon">🔷</div>
+          <div class="tech-name">.NET 10 Web API</div>
+          <div class="tech-desc">Framework for building HTTP APIs in C#. Uses attribute-based routing (<code>[HttpPost]</code>), middleware pipelines, and built-in dependency injection.</div>
+        </div>
+        <div class="tech-card">
+          <div class="tech-icon">🗃️</div>
+          <div class="tech-name">Entity Framework Core</div>
+          <div class="tech-desc">ORM that translates C# LINQ queries into SQL. Manages migrations (schema changes), connection pooling, and change tracking automatically.</div>
+        </div>
+        <div class="tech-card">
+          <div class="tech-icon">🐘</div>
+          <div class="tech-name">Npgsql</div>
+          <div class="tech-desc">The C# PostgreSQL driver. EF Core uses it to translate queries into PostgreSQL SQL dialect and manage the TCP connection lifecycle.</div>
+        </div>
+        <div class="tech-card">
+          <div class="tech-icon">📐</div>
+          <div class="tech-name">pgvector</div>
+          <div class="tech-desc">PostgreSQL extension that adds a native <code>vector</code> data type and distance operators (<code>&lt;=&gt;</code>). Enables fast similarity search directly in SQL — no in-memory computation.</div>
+        </div>
+        <div class="tech-card">
+          <div class="tech-icon">🤖</div>
+          <div class="tech-name">OpenAI text-embedding-3-small</div>
+          <div class="tech-desc">Neural network that converts any text into a 1536-dimension vector. It's trained on massive corpora so semantically similar texts produce numerically similar vectors.</div>
+        </div>
+        <div class="tech-card">
+          <div class="tech-icon">⚛️</div>
+          <div class="tech-name">React + Vite</div>
+          <div class="tech-desc">React provides component-based UI with <code>useState</code> hooks for reactive state. Vite is the build toolchain — serves the app with Hot Module Replacement in dev mode.</div>
+        </div>
+        <div class="tech-card">
+          <div class="tech-icon">🌐</div>
+          <div class="tech-name">CORS</div>
+          <div class="tech-desc">Browsers block cross-origin requests by default. The <code>AllowFrontend</code> policy adds <code>Access-Control-Allow-Origin</code> headers, telling the browser it's safe for port 5173 to call port 5000.</div>
+        </div>
+        <div class="tech-card">
+          <div class="tech-icon">💉</div>
+          <div class="tech-name">Dependency Injection</div>
+          <div class="tech-desc">Instead of classes creating their own dependencies, ASP.NET creates and manages them. <code>AddScoped&lt;T&gt;</code> = one instance per HTTP request, automatically disposed when the request ends.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div><!-- /layout -->
+</div><!-- /page -->
+
+<!-- Back to top -->
+<button id="back-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Back to top">↑</button>
+
+<script>
+  // ── Progress bar ───────────────────────────────
+  const progress = document.getElementById('progress');
+  window.addEventListener('scroll', () => {
+    const pct = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100;
+    progress.style.width = pct + '%';
+  }, { passive: true });
+
+  // ── Back-to-top button ─────────────────────────
+  const backTop = document.getElementById('back-top');
+  window.addEventListener('scroll', () => {
+    backTop.classList.toggle('show', window.scrollY > 400);
+  }, { passive: true });
+
+  // ── Intersection Observer — fade sections in ──
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.07 });
+  document.querySelectorAll('.section').forEach(s => io.observe(s));
+
+  // ── Trace steps staggered animation ────────────
+  const traceIo = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const steps = e.target.querySelectorAll('.trace-step');
+        steps.forEach((s, i) => {
+          setTimeout(() => s.classList.add('visible'), i * 120);
+        });
+        traceIo.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  const tc = document.getElementById('traceContainer');
+  if (tc) traceIo.observe(tc);
+
+  // ── Vector bars animate when visible ───────────
+  const vecIo = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.querySelectorAll('.vector-bar-fill').forEach(bar => {
+          const w = bar.dataset.w;
+          setTimeout(() => bar.style.width = w + '%', 200);
+        });
+        vecIo.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.3 });
+  const vd = document.getElementById('vectorDemo');
+  if (vd) vecIo.observe(vd);
+
+  // ── Active sidenav highlighting ────────────────
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks  = document.querySelectorAll('.sidenav a');
+  const navIo = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        navLinks.forEach(l => l.classList.remove('active'));
+        const match = document.querySelector(`.sidenav a[href="#${e.target.id}"]`);
+        if (match) match.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-20% 0px -75% 0px' });
+  sections.forEach(s => navIo.observe(s));
+</script>
+</body>
+</html>
